@@ -1,0 +1,60 @@
+name: Aggiorna dati ISTAT
+on:
+  workflow_dispatch:
+    inputs:
+      regioni:
+        description: "Codici delle regioni da elaborare, separati da virgola (vuoto = tutte). Es: 3,12"
+        required: false
+        default: ""
+  push:
+    branches: [main]
+    paths: ['tools/prepara_dati.py', '.github/workflows/aggiorna-dati-istat.yml']
+permissions:
+  contents: write
+concurrency:
+  group: dati-istat
+  cancel-in-progress: false
+jobs:
+  elabora:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Installa librerie
+        run: pip install pyshp pyproj shapely
+      - name: Scarica i file ISTAT
+        env:
+          REGIONI: ${{ github.event.inputs.regioni }}
+        run: |
+          set -e
+          mkdir -p tmp/limiti && cd tmp
+          get() { curl -fsSL --retry 4 --retry-delay 10 --connect-timeout 30 --max-time 1800 -A "Mozilla/5.0" -o "$1" "$2"; }
+          # Nomi dei comuni e sigle delle province (situazione al 1/1/2022, come le sezioni 2021)
+          get limiti.zip https://www.istat.it/storage/cartografia/confini_amministrativi/generalizzati/2022/Limiti01012022_g.zip \
+            && unzip -q -o limiti.zip -d limiti && rm limiti.zip || echo "Confini amministrativi non scaricati: userò solo l'elenco dei comuni"
+          get elenco_comuni.csv https://www.istat.it/storage/codici-unita-amministrative/Elenco-comuni-italiani.csv || echo "Elenco comuni non scaricato"
+          LISTA="${REGIONI:-1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20}"
+          for r in ${LISTA//,/ }; do
+            rr=$(printf "%02d" "$r")
+            echo "Scarico regione $rr"
+            get "R${rr}_21.zip" "https://www.istat.it/storage/cartografia/basi_territoriali/2021/R${rr}_21.zip"
+            unzip -q -o "R${rr}_21.zip" -d "R${rr}_21" && rm "R${rr}_21.zip"
+          done
+          du -sh .
+      - name: Elabora e dividi per regione e comune
+        env:
+          REGIONI: ${{ github.event.inputs.regioni }}
+        run: python tools/prepara_dati.py --sorgenti tmp --uscita dati --regioni "$REGIONI"
+      - name: Salva i dati nel repository
+        run: |
+          rm -rf tmp
+          du -sh dati; ls dati
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add dati
+          if git diff --cached --quiet; then echo "Nessuna modifica"; exit 0; fi
+          git commit -q -m "Dati ISTAT per regione e comune (${{ github.event.inputs.regioni || 'tutte le regioni' }})"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin main && break; sleep 10; done
