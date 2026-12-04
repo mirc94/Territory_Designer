@@ -1,0 +1,146 @@
+{
+ "v": 1,
+ "fonte": "ISTAT, Basi territoriali e variabili censuarie 2021 (CC BY 4.0)",
+ "regioni": [
+  {
+   "cod": 1,
+   "nome": "Piemonte",
+   "cartella": "R01",
+   "comuni": 1181,
+   "famiglie": 2001951
+  },
+  {
+   "cod": 2,
+   "nome": "Valle d'Aosta/Vallée d'Aoste",
+   "cartella": "R02",
+   "comuni": 74,
+   "famiglie": 60468
+  },
+  {
+   "cod": 3,
+   "nome": "Lombardia",
+   "cartella": "R03",
+   "comuni": 1506,
+   "famiglie": 4492423
+  },
+  {
+   "cod": 4,
+   "nome": "Trentino-Alto Adige/Südtirol",
+   "cartella": "R04",
+   "comuni": 282,
+   "famiglie": 469907
+  },
+  {
+   "cod": 5,
+   "nome": "Veneto",
+   "cartella": "R05",
+   "comuni": 563,
+   "famiglie": 2109478
+  },
+  {
+   "cod": 6,
+   "nome": "Friuli-Venezia Giulia",
+   "cartella": "R06",
+   "comuni": 215,
+   "famiglie": 564743
+  },
+  {
+   "cod": 7,
+   "nome": "Liguria",
+   "cartella": "R07",
+   "comuni": 234,
+   "famiglie": 760931
+  },
+  {
+   "cod": 8,
+   "nome": "Emilia-Romagna",
+   "cartella": "R08",
+   "comuni": 330,
+   "famiglie": 2032219
+  },
+  {
+   "cod": 9,
+   "nome": "Toscana",
+   "cartella": "R09",
+   "comuni": 273,
+   "famiglie": 1662574
+  },
+  {
+   "cod": 10,
+   "nome": "Umbria",
+   "cartella": "R10",
+   "comuni": 92,
+   "famiglie": 383931
+  },
+  {
+   "cod": 11,
+   "nome": "Marche",
+   "cartella": "R11",
+   "comuni": 225,
+   "famiglie": 646864
+  },
+  {
+   "cod": 12,
+   "nome": "Lazio",
+   "cartella": "R12",
+   "comuni": 378,
+   "famiglie": 2630892
+  },
+  {
+   "cod": 13,
+   "nome": "Abruzzo",
+   "cartella": "R13",
+   "comuni": 305,
+   "famiglie": 558313
+  },
+  {
+   "cod": 14,
+   "nome": "Molise",
+   "cartella": "R14",
+   "comuni": 136,
+   "famiglie": 130888
+  },
+  {
+   "cod": 15,
+   "nome": "Campania",
+   "cartella": "R15",
+   "comuni": 550,
+   "famiglie": 2212896
+  },
+  {
+   "cod": 16,
+   "nome": "Puglia",
+   "cartella": "R16",
+   "comuni": 257,
+   "famiglie": 1635899
+  },
+  {
+   "cod": 17,
+   "nome": "Basilicata",
+   "cartella": "R17",
+   "comuni": 131,
+   "famiglie": 237160
+  },
+  {
+   "cod": 18,
+   "nome": "Calabria",
+   "cartella": "R18",
+   "comuni": 404,
+   "famiglie": 808445
+  },
+  {
+   "cod": 19,
+   "nome": "Sicilia",
+   "cartella": "R19",
+   "comuni": 391,
+   "famiglie": 2066148
+  },
+  {
+   "cod": 20,
+   "nome": "Sardegna",
+   "cartella": "R20",
+   "comuni": 377,
+   "famiglie": 740116
+  }
+ ]
+}
