@@ -250,6 +250,7 @@ dialog .f span{font-size:14px;color:var(--mute)}
   <button data-t="area" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l7-4 7 5-2 10H7z"/></svg>Confine</button>
   <button data-t="sign" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M10 16V8h3a2.5 2.5 0 010 5h-3"/></svg>Cartelli</button>
   <button data-t="text" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg>Testo</button>
+  <button data-t="names" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5h16v2M12 5v12M9 17h6"/><path d="M3 21l18-3"/></svg>Nomi vie</button>
   <button data-t="fam" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg>Famiglie</button>
   <button data-t="pan" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>Sposta</button>
   <hr>
@@ -261,6 +262,10 @@ dialog .f span{font-size:14px;color:var(--mute)}
 </nav>
 
 <section class="stage">
+<aside id="namesPanel" class="fam hide" aria-live="polite">
+  <div class="fhead"><b>Nomi delle vie</b><button id="nmX" aria-label="Chiudi">✕</button></div>
+  <div id="nmBody"></div>
+</aside>
 <aside id="famPanel" class="fam hide" aria-live="polite">
   <div class="fhead"><b>Stima famiglie</b><button id="famX" aria-label="Chiudi">✕</button></div>
   <div id="famBody"></div>
@@ -478,7 +483,7 @@ const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),wrap=$('wrap');
 const COLORS=['#d6332a','#1f6fd1','#1e9e4a','#f08a00','#8a3ac9','#e8c400','#1d2a33','#ffffff'];
 let items=[],undo=[],redo=[],tool='pen',color=COLORS[0],sel=-1,draft=null,bg=null,bgSrc=null,zoom=1,drag=null;
-const hints={sel:'Tocca un segno o una scritta per selezionarlo, poi trascinalo. Trascina il pallino rosso per ruotare la scritta.',pen:'Disegna a mano libera.',fam:'Stima delle famiglie nelle parti disegnate. Tocca un edificio per includerlo o escluderlo.',cut:'Tocca sulla linea dove inizia l\'interruzione, poi dove finisce: il tratto in mezzo viene cancellato.',route:'Tocca l\'inizio e poi i punti successivi: la linea segue le vie da sola. Tocca il primo punto o «Chiudi confine» per chiudere.',straight:'Tocca il punto di inizio e poi il punto di fine della linea (Esc per annullare).',arrow:'Tocca dove parte la freccia e poi dove deve puntare.',sign:'Scegli un cartello, scrivi il nome se serve, poi tocca la mappa dove metterlo.',area:'Tocca i punti del confine uno dopo l\'altro; tocca il primo punto o «Chiudi confine» per finire.',text:'Scrivi il testo qui sopra e tocca la mappa dove vuoi metterlo.',pan:'Trascina per muovere la mappa ingrandita.'};
+const hints={sel:'Tocca un segno o una scritta per selezionarlo, poi trascinalo. Trascina il pallino rosso per ruotare la scritta.',pen:'Disegna a mano libera.',names:'Nomi delle vie scritti in grande, allineati alle strade. Ogni nome diventa una scritta normale: con «Seleziona» lo sposti, lo ruoti o lo ingrandisci.',fam:'Stima delle famiglie nelle parti disegnate. Tocca un edificio per includerlo o escluderlo.',cut:'Tocca sulla linea dove inizia l\'interruzione, poi dove finisce: il tratto in mezzo viene cancellato.',route:'Tocca l\'inizio e poi i punti successivi: la linea segue le vie da sola. Tocca il primo punto o «Chiudi confine» per chiudere.',straight:'Tocca il punto di inizio e poi il punto di fine della linea (Esc per annullare).',arrow:'Tocca dove parte la freccia e poi dove deve puntare.',sign:'Scegli un cartello, scrivi il nome se serve, poi tocca la mappa dove metterlo.',area:'Tocca i punti del confine uno dopo l\'altro; tocca il primo punto o «Chiudi confine» per finire.',text:'Scrivi il testo qui sopra e tocca la mappa dove vuoi metterlo.',pan:'Trascina per muovere la mappa ingrandita.'};
 
 // colori
 $('colors').innerHTML=COLORS.map(c=>`<button class="sw" style="background:${c}" data-c="${c}" aria-label="Colore ${c}" aria-pressed="${c===color}"></button>`).join('');
@@ -522,7 +527,7 @@ $('signPick').innerHTML=Object.entries(SIGNS).map(([k,[n]])=>{const c=document.c
 $('signPick').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;signKind=b.dataset.k;
   document.querySelectorAll('.pick').forEach(x=>x.setAttribute('aria-pressed',x===b));
   const it=items[sel];if(it&&it.t==='sign'){snap();it.kind=signKind;save();draw()}});
-function signVis(){$('colors').classList.toggle('hide',tool==='fam');const it=items[sel],k=it&&it.t,lt=['pen','straight','route'].includes(tool)||k==='line';$('lSide').classList.toggle('hide',!lt);$('lGap').classList.toggle('hide',!lt||$('pSide').value==='center');$('signProps').classList.toggle('hide',!(tool==='sign'||k==='sign'));$('textProps').classList.toggle('hide',!(tool==='text'||k==='text'));
+function signVis(){$('colors').classList.toggle('hide',tool==='fam'||tool==='names');const it=items[sel],k=it&&it.t,lt=['pen','straight','route'].includes(tool)||k==='line';$('lSide').classList.toggle('hide',!lt);$('lGap').classList.toggle('hide',!lt||$('pSide').value==='center');$('signProps').classList.toggle('hide',!(tool==='sign'||k==='sign'));$('textProps').classList.toggle('hide',!(tool==='text'||k==='text'));
   $('routeProps').classList.toggle('hide',tool!=='route');$('lineProps').classList.toggle('hide',!(['pen','straight','arrow','area','route'].includes(tool)||['line','arrow','area'].includes(k)))}
 function setSize(v){$('pSS').value=v;$('oSS').textContent=v;const it=items[sel];if(it&&it.t==='sign'){it.size=+v;draw()}}
 $('pSS').oninput=e=>{const it=items[sel];if(it&&it.t==='sign'&&!setSize.on){snap();setSize.on=true}setSize(e.target.value)};
@@ -531,7 +536,7 @@ document.querySelectorAll('[data-ss]').forEach(b=>b.onclick=()=>{const it=items[
 $('pSign').oninput=e=>{const it=items[sel];if(it&&it.t==='sign'){if(!setSize.lab){snap();setSize.lab=true}it.label=e.target.value;draw()}};
 $('pSign').onchange=()=>{setSize.lab=false;save()};
 
-function setTool(t){tool=t;$('famPanel').classList.toggle('hide',t!=='fam');if(t==='fam')setTimeout(famStart,0);draft=null;rd=null;cutA=null;if(t!=='sel'&&t!=='pan'){sel=-1;$('bDel').disabled=true}if(t==='sign')$('pSign').value='';document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
+function setTool(t){tool=t;$('namesPanel').classList.toggle('hide',t!=='names');if(t==='names')setTimeout(nmStart,0);$('famPanel').classList.toggle('hide',t!=='fam');if(t==='fam')setTimeout(famStart,0);draft=null;rd=null;cutA=null;if(t!=='sel'&&t!=='pan'){sel=-1;$('bDel').disabled=true}if(t==='sign')$('pSign').value='';document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
   wrap.classList.toggle('pan',t==='pan');$('signPick').classList.toggle('hide',t!=='sign');signVis();$('lTwo').classList.toggle('hide',t!=='arrow');$('lFill').classList.toggle('hide',!['area','route'].includes(t));$('bClose').classList.add('hide');$('hint').textContent=hints[t];draw()}
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
 
@@ -738,9 +743,9 @@ function rotBy(d){let v=(+$('pRot').value+d);if(v>180)v-=360;if(v<-180)v+=360;$(
 $('bR1').onclick=()=>rotBy(-15);$('bR2').onclick=()=>rotBy(15);
 
 // immagini
-function readImg(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{snap();geo=null;setBg(r.result)};r.readAsDataURL(f);e.target.value=''}
+function readImg(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{snap();geo=null;bg0=null;setBg(r.result)};r.readAsDataURL(f);e.target.value=''}
 $('fImg').onchange=readImg;$('fImg2').onchange=readImg;
-$('bNew').onclick=()=>{snap();geo=null;setBg(blank())};
+$('bNew').onclick=()=>{snap();geo=null;bg0=null;setBg(blank())};
 
 // OpenStreetMap: mappa navigabile
 const dOsm=$('dOsm'),mc=$('mapCv'),mx=mc.getContext('2d'),cache=new Map();
@@ -790,20 +795,20 @@ async function search(){const q=$('qOsm').value.trim(),err=$('eOsm');err.textCon
 $('fSearch').onsubmit=e=>{e.preventDefault();search()};
 const openOsm=()=>{$('eOsm').textContent='';dOsm.showModal();if(!mv.ok){const c=selList()[0];if(c&&Array.isArray(c.b)){$('qOsm').value=c.n+(c.p?', '+c.p:'');centerOn((c.b[1]+c.b[3])/2,(c.b[0]+c.b[2])/2,16)}else{centerOn(45.889,8.789,16);search()}}else mvDraw()};
 $('bOsm').onclick=openOsm;$('bOsm2').onclick=openOsm;$('xOsm').onclick=()=>dOsm.close();
-function loadTile(z,x,y){return new Promise((ok,ko)=>{const n=2**z,im=new Image();im.crossOrigin='anonymous';im.onload=()=>ok(im);im.onerror=ko;
-  im.src=`https://tile.openstreetmap.org/${z}/${((x%n)+n)%n}/${y}.png`})}
-async function snapMap(cx,cy,mz,cw,ch,q){if(mz+q>19)q=0;const s=2**q,z=mz+q;
+function loadTile(z,x,y,src){return new Promise((ok,ko)=>{const n=2**z,im=new Image(),xx=((x%n)+n)%n;im.crossOrigin='anonymous';im.onload=()=>ok(im);im.onerror=ko;
+  im.src=src==='nolab'?`https://${'abcd'[(xx+y)%4]}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/${z}/${xx}/${y}.png`:`https://tile.openstreetmap.org/${z}/${xx}/${y}.png`})}
+async function snapMap(cx,cy,mz,cw,ch,q,src){if(mz+q>19)q=0;const s=2**q,z=mz+q;
   const W=Math.round(cw*s),H=Math.round(ch*s),x0=(cx-cw/2)*s,y0=(cy-ch/2)*s,n=2**z;
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
   const jobs=[];for(let tx=Math.floor(x0/256);tx<=Math.floor((x0+W)/256);tx++)for(let ty=Math.floor(y0/256);ty<=Math.floor((y0+H)/256);ty++){
-    if(ty<0||ty>=n)continue;jobs.push(loadTile(z,tx,ty).then(im=>x.drawImage(im,Math.round(tx*256-x0),Math.round(ty*256-y0))))}
+    if(ty<0||ty>=n)continue;jobs.push(loadTile(z,tx,ty,src).then(im=>x.drawImage(im,Math.round(tx*256-x0),Math.round(ty*256-y0))))}
   await Promise.all(jobs);
-  const fs=13*s;x.font=`600 ${fs}px Barlow,sans-serif`;const a='© OpenStreetMap contributors',aw=x.measureText(a).width;
+  const fs=13*s;x.font=`600 ${fs}px Barlow,sans-serif`;const a=src==='nolab'?'© OpenStreetMap contributors © CARTO':'© OpenStreetMap contributors',aw=x.measureText(a).width;
   x.fillStyle='#ffffffcc';x.fillRect(W-aw-fs,H-fs*1.7,aw+fs,fs*1.7);x.fillStyle='#333';x.fillText(a,W-aw-fs/2,H-fs*.5);
   return{url:c.toDataURL('image/png'),geo:{z,x0,y0}}}
 const mapErr='Non riesco a scaricare la mappa da qui. Se stai usando l\'app dentro Claude, apri il file territory-designer.html nel browser, oppure esporta l\'immagine da openstreetmap.org e usa «Carica immagine».';
 $('goOsm').onclick=async()=>{const err=$('eOsm');err.textContent='Preparo la mappa…';$('goOsm').disabled=true;
-  try{const r=await snapMap(mv.cx,mv.cy,mv.z,mc.clientWidth,mc.clientHeight,+$('qOut').value);snap();geo=r.geo;setBg(r.url,()=>dOsm.close());err.textContent=''}
+  try{const r=await snapMap(mv.cx,mv.cy,mv.z,mc.clientWidth,mc.clientHeight,+$('qOut').value);snap();geo=r.geo;bg0=null;setBg(r.url,()=>dOsm.close());err.textContent=''}
   catch(e){err.textContent=mapErr}
   $('goOsm').disabled=false};
 
@@ -1060,7 +1065,7 @@ function inZone(p,z){if(p.x<z.bb[0]||p.x>z.bb[2]||p.y<z.bb[1]||p.y>z.bb[3])retur
   if(z.side==='left'&&sgn<0)return false;if(z.side==='right'&&sgn>0)return false;
   return best<=z.w+z.gap}
 function isRes(tg){const b=tg.building||'yes';if(NORES.has(b))return false;if(tg.amenity||tg.shop||tg.office||tg.tourism==='hotel'||tg.leisure||tg.man_made)return false;return true}
-async function overpass(bb){const [w,s0,e,n]=bb,q=`[out:json][timeout:40];(way["building"](${s0},${w},${n},${e});relation["building"](${s0},${w},${n},${e}););out geom;`;
+async function overpass(bb,qq){const [w,s0,e,n]=bb,q=qq?qq(s0,w,n,e):`[out:json][timeout:40];(way["building"](${s0},${w},${n},${e});relation["building"](${s0},${w},${n},${e}););out geom;`;
   let last;for(const u of OVERPASS){const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);
     try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return(await r.json()).elements||[]}
     catch(e){last=e}finally{clearTimeout(t)}}throw last}
@@ -1258,6 +1263,64 @@ function drawKmzCanvas(){if(!geo||!KMZ.show||!KMZ.list.length)return;const s=sca
     const c=ll2px((k.bb[0]+k.bb[2])/2,(k.bb[1]+k.bb[3])/2);if(c.x>0&&c.y>0&&c.x<cv.width&&c.y<cv.height){ctx.globalAlpha=.9;ctx.font=`700 ${13*s}px Inter,sans-serif`;ctx.textAlign='center';ctx.lineWidth=4*s;ctx.setLineDash([]);ctx.strokeStyle='#fff';ctx.strokeText(k.name,c.x,c.y);ctx.fillStyle=k.color;ctx.fillText(k.name,c.x,c.y);ctx.setLineDash([10*s,7*s])}}
   ctx.restore()}
 
+
+// nomi delle vie in grande (OpenStreetMap)
+let bg0=null;
+const NM={key:null,list:[],size:'L',near:true,msg:'',busy:false};
+const NMSIZE={S:.013,M:.017,L:.022};
+const HWNO=new Set(['proposed','construction','platform','bus_stop','corridor','elevator','escape','raceway','rest_area','services']);
+function nmRuns(pts){const m=12,W=cv.width,H=cv.height,runs=[];let cur=[];
+  for(const p of pts){const ok=p.x>m&&p.y>m&&p.x<W-m&&p.y<H-m;if(ok)cur.push(p);else{if(cur.length>1)runs.push(cur);cur=[]}}if(cur.length>1)runs.push(cur);return runs}
+function plenOf(P){let l=0;for(let k=1;k<P.length;k++)l+=Math.hypot(P[k].x-P[k-1].x,P[k].y-P[k-1].y);return l}
+function ptAt(P,d){for(let k=1;k<P.length;k++){const a=P[k-1],b=P[k],l=Math.hypot(b.x-a.x,b.y-a.y);if(d<=l||k===P.length-1){const t=l?Math.min(1,d/l):0;return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}}d-=l}return P[P.length-1]}
+function nmNear(run){const lines=items.filter(it=>(it.t==='line'||(it.t==='area'&&it.closed))&&it.pts&&it.pts.length>1);if(!lines.length)return true;
+  const tol=70*cv.width/1600+(cv.width/60);
+  for(const p of run)for(const it of lines){if(it.t==='area'&&pipRings(p,[it.pts]))return true;const L=it.t==='area'?[...it.pts,it.pts[0]]:it.pts;
+    for(let k=1;k<L.length;k++)if(segDist(p,L[k-1],L[k])<tol)return true}return false}
+async function nmStart(){if(tool!=='names')return;const B=$('nmBody');
+  if(!geo){B.innerHTML='<p class="fsub" style="margin:10px 0">Funziona solo con mappe prese con «Mappa» (OpenStreetMap) in questa app, perché servono le coordinate.</p>';return}
+  const key=JSON.stringify([cur.id,geo,cv.width,cv.height]);
+  if(NM.key!==key){if(NM.busy)return;NM.busy=true;B.innerHTML='<p class="fsub" style="margin:10px 0">Cerco i nomi delle vie…</p>';
+    try{const a=px2ll({x:0,y:0}),b=px2ll({x:cv.width,y:cv.height});
+      const els=await overpass([a[0],b[1],b[0],a[1]],(s0,w,n,e)=>`[out:json][timeout:40];way["highway"]["name"](${s0},${w},${n},${e});out geom;`);
+      const by={};for(const e of els){const t=e.tags||{};if(!t.name||HWNO.has(t.highway)||!e.geometry)continue;(by[t.name]=by[t.name]||[]).push(e.geometry.map(q=>ll2px(q.lon,q.lat)))}
+      NM.list=Object.entries(by).map(([name,ws])=>{let best=null,bl=0,near=false;for(const w of ws)for(const r of nmRuns(w)){const l=plenOf(r);if(l>bl){bl=l;best=r}if(!near&&nmNear(r))near=true}
+        return best?{name,run:best,len:bl,near,on:true}:null}).filter(Boolean).sort((x,y)=>x.name.localeCompare(y.name,'it'));
+      NM.key=key}
+    catch(e){NM.busy=false;B.innerHTML='<p class="fsub" style="margin:10px 0">Non riesco a scaricare i nomi delle vie da OpenStreetMap. Se stai usando l\'app dentro Claude, aprila nel browser; altrimenti riprova tra poco.</p><div class="row"><button id="nmRetry">Riprova</button></div>';
+      $('nmRetry').onclick=()=>{NM.key=null;nmStart()};return}
+    NM.busy=false}
+  nmRender()}
+function nmVisible(){return NM.list.filter(v=>!NM.near||v.near)}
+function nmRender(){const B=$('nmBody'),vis=nmVisible(),placed=items.filter(i=>i.auto==='via').length;
+  B.innerHTML=`<div class="fsub" style="margin:2px 0 10px">Nomi presi da OpenStreetMap per la zona della mappa</div>
+   <div class="fsub" style="font-weight:700;margin-bottom:6px">Dimensione</div>
+   <div class="seg" id="nmSize" style="display:flex;margin-bottom:12px">${[['S','Piccoli'],['M','Medi'],['L','Grandi']].map(([k,t])=>`<button data-s="${k}" aria-pressed="${NM.size===k}" style="flex:1">${t}</button>`).join('')}</div>
+   <label class="cl" style="margin:4px 0;display:flex"><input type="checkbox" id="nmNear" ${NM.near?'checked':''} style="min-height:auto;width:20px;height:20px;accent-color:var(--acc)"> Solo le vie vicine al territorio</label>
+   <label class="cl" style="margin:4px 0 10px;display:flex"><input type="checkbox" id="nmNoLab" ${bg0?'checked':''} style="min-height:auto;width:20px;height:20px;accent-color:var(--acc)"> Mappa senza scritte originali</label>
+   <div class="fsub" style="font-weight:700;margin:6px 0">Vie trovate (${vis.length})</div>
+   <div id="nmList" style="display:grid;gap:6px;font-size:13.5px;max-height:30vh;overflow:auto">${vis.length?vis.map(v=>`<label class="cl" style="color:var(--ink);font-weight:500;display:flex"><input type="checkbox" data-n="${esc(v.name)}" ${v.on?'checked':''} style="min-height:auto;width:18px;height:18px;accent-color:var(--acc)"> ${esc(v.name)}</label>`).join(''):'<span class="fsub">Nessuna via con nome in questa zona.</span>'}</div>
+   <div class="row" style="margin-top:14px"><button class="primary" id="nmGo" style="flex:1;justify-content:center">${placed?'Riscrivi i nomi':'Scrivi i nomi'}</button><button id="nmDel" style="flex:1;justify-content:center" ${placed?'':'disabled'}>Togli i nomi</button></div>
+   <p class="fsub" id="nmMsg" style="margin:8px 0 0">${esc(NM.msg)}</p>
+   <p class="fsub" style="font-size:11.5px;margin:8px 0 0">Ogni nome diventa una scritta normale: si sposta, si ruota, si ingrandisce o si elimina. Fonte: © OpenStreetMap contributors.</p>`;
+  NM.msg='';
+  $('nmSize').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;NM.size=b.dataset.s;if(items.some(i=>i.auto==='via'))nmWrite(true);else nmRender()};
+  $('nmNear').onchange=e=>{NM.near=e.target.checked;nmRender()};
+  $('nmList').onchange=e=>{const c=e.target.closest('[data-n]');if(!c)return;const v=NM.list.find(x=>x.name===c.dataset.n);if(v)v.on=c.checked};
+  $('nmGo').onclick=()=>nmWrite();$('nmDel').onclick=()=>{snap();items=items.filter(i=>i.auto!=='via');sel=-1;save();draw();NM.msg='Nomi tolti.';nmRender()};
+  $('nmNoLab').onchange=e=>nmNoLabels(e.target.checked)}
+function nmWrite(keepMsg){const vis=nmVisible().filter(v=>v.on),size=Math.round(cv.width*NMSIZE[NM.size]);snap();items=items.filter(i=>i.auto!=='via');
+  for(const v of vis){const r=v.run,L=v.len,fit=Math.max(10,Math.min(size,L*.8/(v.name.length*.44))),c=ptAt(r,L/2),a=ptAt(r,Math.max(0,L/2-Math.min(L/3,size*3))),b=ptAt(r,Math.min(L,L/2+Math.min(L/3,size*3)));
+    let ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
+    items.push({t:'text',auto:'via',x:c.x,y:c.y,text:v.name,color:'#16202a',size:Math.round(fit),rot:Math.round(ang),font:'Barlow Condensed',b:true,i:false})}
+  sel=-1;save();draw();NM.msg=vis.length?`Scritti ${vis.length} nomi. Con «Seleziona» puoi spostarli o ruotarli.`:'Nessuna via scelta.';nmRender()}
+async function nmNoLabels(on){const m=$('nmMsg');
+  if(!on){if(bg0){const o=bg0;bg0=null;snap();setBg(o,()=>{save();nmRender()})}return}
+  if(!geo)return;m.textContent='Scarico la mappa senza scritte…';
+  try{const r=await snapMap(geo.x0+cv.width/2,geo.y0+cv.height/2,geo.z,cv.width,cv.height,0,'nolab');const o=bgSrc;await bgP(r.url);bg0=o;save();NM.msg='Mappa senza scritte attiva (© CARTO). Togli la spunta per tornare alla mappa originale.';nmRender()}
+  catch(e){m.textContent='Non riesco a scaricare la mappa senza scritte. Se stai usando l\'app dentro Claude, aprila nel browser.';$('nmNoLab').checked=false}}
+$('nmX').onclick=()=>setTool('sel');
+
 // archivio territori (IndexedDB)
 let DBok=null,dbp=null,pt=0,pending=null;
 function idb(){if(!dbp)dbp=new Promise((ok,ko)=>{try{const r=indexedDB.open('territory-designer',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('t'))d.createObjectStore('t',{keyPath:'id'});if(!d.objectStoreNames.contains('istat'))d.createObjectStore('istat',{keyPath:'k'})};
@@ -1270,17 +1333,17 @@ const newId=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,7
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function thumb(){if(!bg)return'';const c=plain(),k=360/c.width,t=document.createElement('canvas');t.width=360;t.height=Math.round(c.height*k);
   t.getContext('2d').drawImage(c,0,0,t.width,t.height);return t.toDataURL('image/jpeg',.72)}
-function record(){return{id:cur.id,status:cur.status,created:cur.created,updated:Date.now(),info:{...info},bg:bgSrc,geo,items:JSON.parse(JSON.stringify(items)),thumb:thumb()}}
+function record(){return{id:cur.id,status:cur.status,created:cur.created,updated:Date.now(),info:{...info},bg:bgSrc,bg0,geo,items:JSON.parse(JSON.stringify(items)),thumb:thumb()}}
 let quiet=false;
 function persist(){if(!cur.id||quiet)return;clearTimeout(pt);pending=true;pt=setTimeout(flush,700)}
 async function flush(){clearTimeout(pt);if(!pending||!cur.id)return;pending=false;if(!bgSrc&&!items.length&&!info.num&&!info.loc)return;
   try{await dbPut(record());try{localStorage.setItem('td-cur',cur.id)}catch(e){}}catch(e){}}
 function title(i){return[i.num,(i.loc||'').trim()].filter(Boolean).join(' · ')||'Senza nome'}
 function updCur(){$('bCur').textContent=(title(info))+' · '+(cur.status==='ok'?'Completato':'Bozza')}
-function loadRec(r){geo=r.geo||null;cur={id:r.id,status:r.status||'bozza',created:r.created||Date.now()};info=Object.assign({num:'',loc:'',zona:'',nota:''},r.info||{});
+function loadRec(r){geo=r.geo||null;bg0=r.bg0||null;cur={id:r.id,status:r.status||'bozza',created:r.created||Date.now()};info=Object.assign({num:'',loc:'',zona:'',nota:''},r.info||{});
   items=Array.isArray(r.items)?r.items:[];undo=[];redo=[];sel=-1;draft=null;$('bDel').disabled=true;try{localStorage.setItem('td-cur',cur.id)}catch(e){}
   updCur();if(r.bg){quiet=true;setBg(r.bg,()=>{quiet=false})}else{bg=null;bgSrc=null;cv.classList.add('hide');$('empty').classList.remove('hide')}}
-function fresh(){geo=null;cur={id:newId(),status:'bozza',created:Date.now()};info={num:'',loc:'',zona:'',nota:''};items=[];undo=[];redo=[];sel=-1;draft=null;
+function fresh(){geo=null;bg0=null;cur={id:newId(),status:'bozza',created:Date.now()};info={num:'',loc:'',zona:'',nota:''};items=[];undo=[];redo=[];sel=-1;draft=null;
   bg=null;bgSrc=null;cv.classList.add('hide');$('empty').classList.remove('hide');$('bDel').disabled=true;try{localStorage.setItem('td-cur',cur.id)}catch(e){}updCur()}
 async function start(){renderPresets();zLabel();
   try{const L=await istatGet('kmz-layer');if(L&&Array.isArray(L.list)){KMZ.list=L.list;KMZ.show=L.show!==false;kmzUI()}}catch(e){}
@@ -1329,7 +1392,7 @@ $('lExpAll').onclick=async()=>{await flush();try{const all=await dbAll();if(!all
 function normRec(r){if(!r||typeof r!=='object')return null;const i=r.info&&typeof r.info==='object'?r.info:{};
   return{id:typeof r.id==='string'&&r.id?r.id:newId(),status:r.status==='ok'?'ok':'bozza',created:+r.created||Date.now(),updated:+r.updated||Date.now(),
     info:{num:String(i.num??''),loc:String(i.loc??''),zona:String(i.zona??''),nota:String(i.nota??''),famX:i.famX&&typeof i.famX==='object'?i.famX:{},famU:i.famU&&typeof i.famU==='object'?i.famU:{},famReali:+i.famReali||0},
-    bg:typeof r.bg==='string'&&r.bg.startsWith('data:image/')?r.bg:null,geo:r.geo&&[r.geo.z,r.geo.x0,r.geo.y0].every(Number.isFinite)?{z:+r.geo.z,x0:+r.geo.x0,y0:+r.geo.y0}:null,items:Array.isArray(r.items)?r.items:[],thumb:typeof r.thumb==='string'?r.thumb:''}}
+    bg:typeof r.bg==='string'&&r.bg.startsWith('data:image/')?r.bg:null,bg0:typeof r.bg0==='string'&&r.bg0.startsWith('data:image/')?r.bg0:null,geo:r.geo&&[r.geo.z,r.geo.x0,r.geo.y0].every(Number.isFinite)?{z:+r.geo.z,x0:+r.geo.x0,y0:+r.geo.y0}:null,items:Array.isArray(r.items)?r.items:[],thumb:typeof r.thumb==='string'?r.thumb:''}}
 $('lImp').onchange=async e=>{const files=[...e.target.files];e.target.value='';let add=0,upd=0,skip=0,bad=0;
   for(const f of files){try{const d=JSON.parse(await f.text());const list=d.tipo==='territori-td-archivio'?d.territori:[d];
     for(const x of list){const r=normRec(x);if(!r||(!r.bg&&!r.items.length&&!r.info.num&&!r.info.loc)){bad++;continue}
