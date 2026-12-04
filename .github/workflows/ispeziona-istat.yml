@@ -1,0 +1,29 @@
+name: Ispeziona file ISTAT
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/ispeziona-istat.yml']
+permissions:
+  contents: write
+jobs:
+  ispeziona:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica campioni
+        run: |
+          mkdir -p tmp && cd tmp
+          curl -sSL -A "Mozilla/5.0" -o R02_21.zip https://www.istat.it/storage/cartografia/basi_territoriali/2021/R02_21.zip
+          curl -sSL -A "Mozilla/5.0" -o dati2023.zip https://esploradati.istat.it/databrowser/DWL/PERMPOP/SUBCOM/Dati_regionali_2023.zip
+          ls -la
+      - name: Report
+        run: |
+          pip install pyshp -q
+          python3 tools/ispeziona.py > ISPEZIONE_ISTAT.txt 2>&1 || true
+          cat ISPEZIONE_ISTAT.txt
+      - name: Salva report
+        run: |
+          mkdir -p report && mv ISPEZIONE_ISTAT.txt report/
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add report && git commit -m "Report ispezione file ISTAT" && git push || echo "niente da salvare"
